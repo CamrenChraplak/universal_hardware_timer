@@ -30,6 +30,16 @@ extern "C" {
  */
 void testUHWT();
 
+/**
+ * Tests common functions independent of platform
+ */
+void uhwtTestCommon();
+
+/**
+ * Tests functions pertaining to specified platform
+ */
+void uhwtTestPlatform();
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,6 +1,6 @@
 /*
 	hardware_timer_test_priv.c - methods to test timer methods
-	Copyright (C) 2025 Camren Chraplak
+	Copyright (C) 2025-2026 Camren Chraplak
 
 	This program is free software: you can redistribute it and/or modify
 	it under the terms of the GNU General Public License as published by
@@ -18,6 +18,47 @@
 
 #include "hardware_timer_test_priv.h"
 
+/**
+ * Tests to run (excluding common args):
+ * 
+ * uhwtInitTimer
+ * uhwtDeconstructTimer
+ * uhwtStopTimer
+ * uhwtStartTimer
+ * uhwtClaimTimerStats
+ * uwhtGetNextTimerStats
+ * uhwtGetStats
+ * uhwtGetClosestStats
+ * uhwtSetCallbackParams
+ * uhwtSetStats
+ * uhwtSetupTimer
+ * uhwtSetupComplexTimer
+ * uhwtCalcFreq
+ * uhwtGetPreScalar
+ * uhwtGetTimerTicks
+ * uhwtEqualFreq
+ * uhwtSetPriority
+ * uhwtValidPreScalar
+ * uhwtValidTimerTicks
+ * uhwtGetCallback
+ * uhwtGetNextPreScalar
+ * uhwtCalcTicks
+ * uhwtCalcScalar
+ * 
+ * Platform dependent:
+ * 
+ * uwhtPlatformGetNextTimerStats
+ * uhwtPlatformSetCallbackParams
+ * uhwtPlatformInitTimer
+ * uhwtPlatformDeconstructTimer
+ * uhwtPlatformStopTimer
+ * uhwtPlatformStartTimer
+ * uhwtPlatformSetStats
+ * uhwtPlatformEqualFreq
+ * uhwtPlatformGetPreScalar
+ * uhwtPlatformGetTimerTicks
+ */
+
 #if defined(USE_UNITY)
 	#warning "Testing hardware_timer with Unity"
 #elif defined(ARDUINO)
@@ -26,8 +67,9 @@
 	#warning "Testing hardware_timer with C"
 #endif
 
-#if UHWT_TIMER_COUNT > 0
+#if UHWT_SUPPORT && !UHWT_SUPPORT_NATIVE
 
+// TODO: setting to 1000 from 10 to test esp32 makes uno error
 #define TEST_SLOW_FREQ 10 // frequency for testing slow timing
 #ifndef TEST_FAST_FREQ
 	#define TEST_FAST_FREQ UHWT_TIMER_FREQ_MAX // target frequency
@@ -53,8 +95,6 @@
 	#define FAST_TEST_BUFFER 0 // amount fast timer can be off of goal
 #endif
 
-#define HARD_TIMER_RAM_ATTR(funcName)
-
 /**
  * Tests if timer is invalid timer or not
  */
@@ -63,41 +103,42 @@
 		TEST_FAIL_MESSAGE(setTimerFail); \
 	}
 
-memCharString invalidStartFail[] PROG_FLASH = {"Start State"};
-memCharString startFail[] PROG_FLASH = {"Start"};
-memCharString noSetTimerFail[] PROG_FLASH = {"No Set Timer"};
-memCharString restartFail[] PROG_FLASH = {"Restart"};
-memCharString cancelFail[] PROG_FLASH = {"Stop"};
-memCharString recancelFail[] PROG_FLASH = {"Restop"};
-memCharString allNullFail[] PROG_FLASH = {"All Null"};
-memCharString freqNullFail[] PROG_FLASH = {"Freq Null"};
-memCharString funcNullFail[] PROG_FLASH = {"Func Null"};
+memCharString invalidStartFail[] = {"Start State"};
+memCharString invalidInitFail[] = {"Init State"};
+memCharString startFail[] = {"Start"};
+memCharString noSetTimerFail[] = {"No Set Timer"};
+memCharString restartFail[] = {"Restart"};
+memCharString cancelFail[] = {"Stop"};
+memCharString recancelFail[] = {"Restop"};
+memCharString allNullFail[] = {"All Null"};
+memCharString freqNullFail[] = {"Freq Null"};
+memCharString funcNullFail[] = {"Func Null"};
 
-memCharString unclaimInvalidFail[] PROG_FLASH = {"Unclaim Invalid"};
-memCharString unclaimNotClaimedFail[] PROG_FLASH = {"Unclaim Unclaimed"};
-memCharString claimLoopFail[] PROG_FLASH = {"Claim Loop"};
-memCharString allClaimedFail[] PROG_FLASH = {"All Claimed"};
-memCharString unclaimLoopFail[] PROG_FLASH = {"Unclaim Loop"};
-memCharString notClaimedFail[] PROG_FLASH = {"Not Claimed"};
-memCharString isClaimedFail[] PROG_FLASH = {"Is Claimed"};
-memCharString didntUnclaimFail[] PROG_FLASH = {"Didn't Unclaim"};
-memCharString noStartFail[] PROG_FLASH = {"No Start"};
-memCharString claimedActiveFail[] PROG_FLASH = {"Claimed Active"};
-memCharString sameTimerFail[] PROG_FLASH = {"Same Timer"};
+memCharString unclaimInvalidFail[] = {"Unclaim Invalid"};
+memCharString unclaimNotClaimedFail[] = {"Unclaim Unclaimed"};
+memCharString claimLoopFail[] = {"Claim Loop"};
+memCharString allClaimedFail[] = {"All Claimed"};
+memCharString unclaimLoopFail[] = {"Unclaim Loop"};
+memCharString notClaimedFail[] = {"Not Claimed"};
+memCharString isClaimedFail[] = {"Is Claimed"};
+memCharString didntUnclaimFail[] = {"Didn't Unclaim"};
+memCharString noStartFail[] = {"No Start"};
+memCharString claimedActiveFail[] = {"Claimed Active"};
+memCharString sameTimerFail[] = {"Same Timer"};
 
-memCharString freq0Fail[] PROG_FLASH = {"Freq 0"};
-memCharString freqMaxFail[] PROG_FLASH = {"Freq Max"};
-memCharString notSameTimerFail[] PROG_FLASH = {"Not Same Timer"};
-memCharString isStartFail[] PROG_FLASH = {"Is Start"};
-memCharString notStartFail[] PROG_FLASH = {"Not Start"};
-memCharString setTimerFail[] PROG_FLASH = {"Set Timer"};
-memCharString setLoopFail[] PROG_FLASH = {"Set Loop"};
-memCharString maxTimerFail[] PROG_FLASH = {"Max Timer"};
-memCharString startLoopFail[] PROG_FLASH = {"Start Loop"};
-memCharString cancelLoopFail[] PROG_FLASH = {"Cancel Loop"};
-memCharString cancelInvalidFail[] PROG_FLASH = {"Cancel Invalid"};
-memCharString startedLoopFail[] PROG_FLASH = {"Started Loop"};
-memCharString didntStopFail[] PROG_FLASH = {"Didn't Stop"};
+memCharString freq0Fail[] = {"Freq 0"};
+memCharString freqMaxFail[] = {"Freq Max"};
+memCharString notSameTimerFail[] = {"Not Same Timer"};
+memCharString isStartFail[] = {"Is Start"};
+memCharString notStartFail[] = {"Not Start"};
+memCharString setTimerFail[] = {"Set Timer"};
+memCharString setLoopFail[] = {"Set Loop"};
+memCharString maxTimerFail[] = {"Max Timer"};
+memCharString startLoopFail[] = {"Start Loop"};
+memCharString cancelLoopFail[] = {"Cancel Loop"};
+memCharString cancelInvalidFail[] = {"Cancel Invalid"};
+memCharString startedLoopFail[] = {"Started Loop"};
+memCharString didntStopFail[] = {"Didn't Stop"};
 
 /**
  * Priority claim statements
@@ -108,26 +149,26 @@ memCharString didntStopFail[] PROG_FLASH = {"Didn't Stop"};
  * U: Unclaimed
  */
 
-memCharString pNotStartedClaimedFail[] PROG_FLASH = {"PNC"};
-memCharString pNotStartedClaimedUnequalFail[] PROG_FLASH = {"PNC Unequal"};
-memCharString pStartedClaimedFail[] PROG_FLASH = {"PSC"};
-memCharString pStartedClaimedUnequalFail[] PROG_FLASH = {"PSC Unequal"};
-memCharString pStartedUnclaimedFail[] PROG_FLASH = {"PSU"};
-memCharString pStartedUnclaimedUnequalFail[] PROG_FLASH = {"PSU Unequal"};
+memCharString pNotStartedClaimedFail[] = {"PNC"};
+memCharString pNotStartedClaimedUnequalFail[] = {"PNC Unequal"};
+memCharString pStartedClaimedFail[] = {"PSC"};
+memCharString pStartedClaimedUnequalFail[] = {"PSC Unequal"};
+memCharString pStartedUnclaimedFail[] = {"PSU"};
+memCharString pStartedUnclaimedUnequalFail[] = {"PSU Unequal"};
 
 volatile uint32_t hardTimerCount = 0U;
 
 /**
  * Testing function
  */
-void HARD_TIMER_RAM_ATTR(testTimingFunction) testTimingFunction(void *params) {
+void UHWT_RAM_ATTR(testTimingFunction) testTimingFunction(void *params) {
 	hardTimerCount++;
 }
 
 /**
  * Testing function
  */
-void HARD_TIMER_RAM_ATTR(testTimingFunctionParams) testTimingFunctionParams(void *params) {
+void UHWT_RAM_ATTR(testTimingFunctionParams) testTimingFunctionParams(void *params) {
 	hardTimerCount += *(uint32_t*)params;
 }
 
@@ -136,8 +177,9 @@ void HARD_TIMER_RAM_ATTR(testTimingFunctionParams) testTimingFunctionParams(void
  */
 void resetTimers() {
 	for (int i = 0; i < UHWT_TIMER_COUNT; i++) {
-		unclaimTimer((uhwt_timer_t)i);
-		cancelHardTimer((uhwt_timer_t)i);
+		uhwtUnclaimTimer((uhwt_timer_t)i);
+		uhwtStopTimer((uhwt_timer_t)i);
+		uhwtDeconstructTimer((uhwt_timer_t)i);
 	}
 }
 
@@ -148,8 +190,20 @@ void resetTimers() {
  * @param start whether timer should or shouldn't be started
  */
 void testGetStartState(uhwt_timer_t timer, bool start) {
-	if (hardTimerStarted(timer) != start) {
+	if (uhwtTimerStarted(timer) != start) {
 		TEST_FAIL_MESSAGE(invalidStartFail);
+	}
+}
+
+/**
+ * Tests timer init state
+ * 
+ * @param timer timer to test
+ * @param start whether timer should or shouldn't be initialized
+ */
+void testGetInitializedState(uhwt_timer_t timer, bool init) {
+	if (uhwtTimerInitialized(timer) != init) {
+		TEST_FAIL_MESSAGE(invalidInitFail);
 	}
 }
 
@@ -162,6 +216,7 @@ void testProgramStart() {
 	resetTimers();
 	for (int i = 0; i < UHWT_TIMER_COUNT; i++) {
 		testGetStartState((uhwt_timer_t)i, false);
+		testGetInitializedState((uhwt_timer_t)i, false);
 	}
 	TEST_PASS();
 }
@@ -196,6 +251,12 @@ void testRepeat() {
 	if (cancelHardTimer(timer)) {
 		TEST_FAIL_MESSAGE(recancelFail);
 	}
+	if (!cancelHardTimer(secondTimer)) {
+		TEST_FAIL_MESSAGE(cancelFail);
+	}
+	if (cancelHardTimer(secondTimer)) {
+		TEST_FAIL_MESSAGE(recancelFail);
+	}
 	TEST_PASS();
 }
 
@@ -207,46 +268,49 @@ void testClaims(void) {
 	resetTimers();
 
 	uhwt_timer_t timer = UHWT_TIMER_INVALID;
+	uhwt_timer_t tempTimer = UHWT_TIMER_INVALID;
 	uhwt_freq_t freq = TEST_CASES_FREQ;
 
 	// unclaim
-	if (unclaimTimer(timer)) {
+	if (uhwtUnclaimTimer(timer)) {
 		TEST_FAIL_MESSAGE(unclaimInvalidFail);
 	}
-	if (unclaimTimer(UHWT_TIMER0)) {
+	if (uhwtUnclaimTimer(UHWT_TIMER0)) {
 		TEST_FAIL_MESSAGE(unclaimNotClaimedFail);
 	}
 
 	// none claimed
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-		if (hardTimerClaimed(i)) {
+		if (uhwtTimerClaimed(i)) {
 			TEST_FAIL_MESSAGE(notClaimedFail);
 		}
 	}
 
 	// claim
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-		if (claimTimer(NULL) == UHWT_TIMER_INVALID) {
+		timer = UHWT_TIMER_INVALID;
+		if (!uhwtClaimTimer(timer)) {
 			TEST_FAIL_MESSAGE(claimLoopFail);
 		}
 	}
-	if (claimTimer(NULL) != UHWT_TIMER_INVALID) {
+	timer = UHWT_TIMER_INVALID;
+	if (uhwtClaimTimer(timer)) {
 		TEST_FAIL_MESSAGE(allClaimedFail);
 	}
 
 	// all claimed
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-		if (!hardTimerClaimed(i)) {
+		if (!uhwtTimerClaimed(i)) {
 			TEST_FAIL_MESSAGE(isClaimedFail);
 		}
 	}
 
 	// remove all claims and test unclaimed
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-		if (!unclaimTimer(i)) {
+		if (!uhwtUnclaimTimer(i)) {
 			TEST_FAIL_MESSAGE(unclaimLoopFail);
 		}
-		if (hardTimerClaimed(i)) {
+		if (uhwtTimerClaimed(i)) {
 			TEST_FAIL_MESSAGE(didntUnclaimFail);
 		}
 	}
@@ -256,18 +320,19 @@ void testClaims(void) {
 		TEST_FAIL_MESSAGE(noStartFail);
 	}
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT - 1; i++) {
-		if (claimTimer(NULL) == UHWT_TIMER_INVALID) {
+		tempTimer = UHWT_TIMER_INVALID;
+		if (!uhwtClaimTimer(tempTimer)) {
 			TEST_FAIL_MESSAGE(claimLoopFail);
 		}
 	}
-	if (claimTimer(NULL) != UHWT_TIMER_INVALID) {
+	if (uhwtClaimTimer(timer)) {
 		TEST_FAIL_MESSAGE(claimedActiveFail);
 	}
 
 	// remove all claims
 	bool claimed = false;
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-		if (!unclaimTimer(i)) {
+		if (!uhwtUnclaimTimer(i)) {
 			if (!claimed) {
 				claimed = true;
 			}
@@ -280,7 +345,6 @@ void testClaims(void) {
 	if (!cancelHardTimer(timer)) {
 		TEST_FAIL_MESSAGE(cancelFail);
 	}
-	timer = UHWT_TIMER_INVALID;
 	TEST_PASS();
 }
 
@@ -326,7 +390,7 @@ void testStart(void) {
 		if (!setHardTimer(&loopTimer, &freq, testTimingFunction, NULL, UHWT_PRIORITY_DEFAULT)) {
 			TEST_FAIL_MESSAGE(setLoopFail);
 		}
-		if (!hardTimerStarted(loopTimer)) {
+		if (!uhwtTimerStarted(loopTimer)) {
 			TEST_FAIL_MESSAGE(startedLoopFail);
 		}
 	}
@@ -337,7 +401,7 @@ void testStart(void) {
 		if (!cancelHardTimer((uhwt_timer_t)i)) {
 			TEST_FAIL_MESSAGE(cancelLoopFail);
 		}
-		if (hardTimerStarted((uhwt_timer_t)i)) {
+		if (uhwtTimerStarted((uhwt_timer_t)i)) {
 			TEST_FAIL_MESSAGE(didntStopFail);
 		}
 	}
@@ -348,13 +412,13 @@ void testStart(void) {
 		TEST_FAIL_MESSAGE(freq0Fail);
 	}
 	TIMER_NOT_INVALID(timer);
-	if (hardTimerStarted(timer)) {
+	if (uhwtTimerStarted(timer)) {
 		TEST_FAIL_MESSAGE(isStartFail);
 	}
 	if (cancelHardTimer(timer)) {
 		TEST_FAIL_MESSAGE(cancelFail);
 	}
-	if (hardTimerStarted(timer)) {
+	if (uhwtTimerStarted(timer)) {
 		TEST_FAIL_MESSAGE(notStartFail);
 	}
 	timer = UHWT_TIMER_INVALID;
@@ -365,13 +429,13 @@ void testStart(void) {
 		TEST_FAIL_MESSAGE(freqMaxFail);
 	}
 	TIMER_NOT_INVALID(timer);
-	if (hardTimerStarted(timer)) {
+	if (uhwtTimerStarted(timer)) {
 		TEST_FAIL_MESSAGE(isStartFail);
 	}
 	if (cancelHardTimer(timer)) {
 		TEST_FAIL_MESSAGE(cancelFail);
 	}
-	if (hardTimerStarted(timer)) {
+	if (uhwtTimerStarted(timer)) {
 		TEST_FAIL_MESSAGE(notStartFail);
 	}
 	timer = UHWT_TIMER_INVALID;
@@ -391,7 +455,7 @@ void testTimerPriority() {
 	uhwt_freq_t freq = TEST_CASES_FREQ;
 
 	// test timer claimed and unstarted
-	timer = claimTimer(NULL);
+	uhwtClaimTimer(timer);
 	secondTimer = timer;
 	if (!setHardTimer(&secondTimer, &freq, testTimingFunction, NULL, UHWT_PRIORITY_DEFAULT)) {
 		TEST_FAIL_MESSAGE(pNotStartedClaimedFail);
@@ -412,7 +476,7 @@ void testTimerPriority() {
 	}
 
 	// test timer unclaimed and started
-	unclaimTimer(secondTimer);
+	uhwtUnclaimTimer(secondTimer);
 
 	if (!setHardTimer(&secondTimer, &freq, testTimingFunction, NULL, UHWT_PRIORITY_DEFAULT)) {
 		TEST_FAIL_MESSAGE(pStartedUnclaimedFail);
@@ -435,9 +499,7 @@ void testTiming(uhwt_freq_t freq, uint8_t buffer, uhwt_priority_t priority) {
 	resetTimers();
 	uhwt_timer_t functionTimer = UHWT_TIMER_INVALID;
 
-	testGetStartState(functionTimer, false);
 	hardTimerCount = 0U;
-
 	uint32_t counter = 1;
 
 	if (!setHardTimer(&functionTimer, &freq, &testTimingFunctionParams, &counter, priority)) {
@@ -469,6 +531,7 @@ void testFastTiming() {
 }
 
 void testUHWT() {
+	UHWT_SET_FILE_NAME("hardware_timer_test_priv.c");
 	RUN_TEST(&testProgramStart);
 	RUN_TEST(&testRepeat);
 	RUN_TEST(&testClaims);
@@ -481,13 +544,14 @@ void testUHWT() {
 
 #else
 
-memCharString passTimerIgnore[] PROG_FLASH = {"Ignoring timer tests"};
+memCharString passTimerIgnore[] = {"Ignoring platform timer tests"};
 
 void passTimers() {
 	TEST_IGNORE_MESSAGE(passTimerIgnore);
 }
 
 void testUHWT() {
+	UHWT_SET_FILE_NAME("hardware_timer_test_priv.c");
 	RUN_TEST(&passTimers);
 }
 #endif

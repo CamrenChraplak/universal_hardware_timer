@@ -20,20 +20,15 @@
 #define HARDWARE_TIMER_TEST_PRIV_H
 
 #include "../universal_hardware_timer_test.h"
+#include "../private/hardware_timer_priv.h"
 
 typedef const char memCharString;
-
-#if UHWT_SUPPORT_AVR
-	#include <avr/pgmspace.h>
-	#define PROG_FLASH PROGMEM // storage specifier for flash space
-#else
-	#define PROG_FLASH // storage specifier for flash space
-#endif
 
 // use Unity
 #if defined(PIO_UNIT_TESTING) || defined(ESP_IDF_UNIT_TESTING) || defined(PICO_SDK_UNIT_TESTING)
 	#include <unity.h>
 	#define USE_UNITY // use Unity for testing
+	#define UHWT_SET_FILE_NAME(fileName) UnitySetTestFile(fileName) // sets file name for testing
 // use Serial or printf
 #else
 	typedef void (*test_func_t)(void);
@@ -81,11 +76,53 @@ typedef const char memCharString;
 	#define RUN_TEST(function) runTest(#function, __LINE__); (function)()
 
 	#define TEST_IGNORE_MESSAGE(message) printMessageType(message, __LINE__, TEST_IGNORED); return
+	#define TEST_IGNORE() printMessageType("IGNORE", __LINE__, TEST_IGNORED); return
 	#define TEST_FAIL_MESSAGE(message) printMessageType(message, __LINE__, TEST_FAILED); return
+	#define TEST_FAIL() printMessageType("FAIL", __LINE__, TEST_IGNORED); return
 	#define TEST_PASS() printMessageType("", __LINE__, TEST_PASSED); return
 
 	#define TEST_ASSERT_UINT32_WITHIN(buffer, targetCount, realCount) if (!timerCountWithin(buffer, targetCount, realCount, __LINE__)) {return;}
 #endif
+
+#ifndef UHWT_SET_FILE_NAME
+	#define UHWT_SET_FILE_NAME(fileName) // sets file name for testing
+#endif
+
+#if UHWT_TIMER_FREQ_MAX <= 0
+	memCharString noMaxFreqIgnore[] = {"Skipping rest of tests that require >0 UHWT_TIMER_FREQ_MAX"};
+#else
+	#define ENOUGH_FREQ
+#endif
+
+#if UHWT_TIMER_COUNT <= 0
+	memCharString noTimerIgnore[] = {"Skipping rest of tests that require >0 UHWT_TIMER_COUNT"};
+#else
+	#define ENOUGH_TIMERS
+#endif
+
+#if !defined(ENOUGH_FREQ) && !defined(ENOUGH_TIMERS)
+	memCharString noTimerOrFreqIgnore[] = {"Skipping rest of tests that require >0 for UHWT_TIMER_COUNT and UHWT_TIMER_FREQ_MAX"};
+#endif
+
+// freq
+#define VALID_FREQ 1
+#define INVALID_FREQ 0
+
+// timer
+#define VALID_TIMER 0
+#define INVALID_TIMER UHWT_TIMER_INVALID
+
+// scalar
+#if UHWT_SUPPORT_ESP32
+	#define VALID_SCALAR 2
+#else
+	#define VALID_SCALAR 1
+#endif
+#define INVALID_SCALAR 0
+
+// ticks
+#define VALID_TICKS 1
+#define INVALID_TICKS 0
 
 #ifdef __cplusplus
 extern "C" {
@@ -97,6 +134,55 @@ extern "C" {
  * @param seconds seconds to delay
  */
 void delaySeconds(uint8_t seconds);
+
+/**
+ * Tests that given defaults are correct
+ * 
+ * @return if given defaults are correct
+ */
+static bool testValidDefaults() {
+
+	#ifdef ENOUGH_FREQ
+		if (!uhwtValidFrequency(VALID_FREQ)) {
+			return false;
+		}
+	#endif
+	if (uhwtValidFrequency(INVALID_FREQ)) {
+		return false;
+	}
+	#ifdef ENOUGH_TIMERS
+		if (!uhwtValidTimer((uhwt_timer_t)VALID_TIMER)) {
+			return false;
+		}
+	#endif
+	if (uhwtValidTimer(INVALID_TIMER)) {
+		return false;
+	}
+	#if defined(ENOUGH_TIMERS) && defined(ENOUGH_FREQ)
+		if (!uhwtValidTimerPreScalar((uhwt_timer_t)VALID_TIMER, VALID_SCALAR)) {
+			return false;
+		}
+		if (uhwtValidTimerPreScalar((uhwt_timer_t)VALID_TIMER, INVALID_SCALAR)) {
+			return false;
+		}
+		if (!uhwtValidTimerTicks((uhwt_timer_t)VALID_TIMER, VALID_TICKS)) {
+			return false;
+		}
+		if (uhwtValidTimerTicks((uhwt_timer_t)VALID_TIMER, INVALID_TICKS)) {
+			return false;
+		}
+	#endif
+	return true;
+}
+
+static void displayDefaultError() {
+	TEST_FAIL_MESSAGE("Platform defaults incorrect");
+}
+
+/**
+ * Empty function for testing callbacks
+ */
+static void emptyFunction() {}
 
 #ifdef __cplusplus
 }
