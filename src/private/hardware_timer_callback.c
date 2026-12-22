@@ -336,7 +336,9 @@ bool uhwtSetCallbackParams(uhwt_timer_t timer,
 	if (!uhwtPlatformSetCallbackParams(timer, function, params)) {
 		hardTimerFunctions[timer] = NULL;
 		hardTimerParams[timer] = NULL;
-		hardTimerCallbacks[timer] = NULL;
+		#ifndef UHWT_NO_CALLBACK_SUPPORT
+			hardTimerCallbacks[timer] = NULL;
+		#endif
 		return false;
 	}
 

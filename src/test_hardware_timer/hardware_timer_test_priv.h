@@ -88,6 +88,42 @@ typedef const char memCharString;
 	#define UHWT_SET_FILE_NAME(fileName) // sets file name for testing
 #endif
 
+#if UHWT_TIMER_FREQ_MAX <= 0
+	memCharString noMaxFreqIgnore[] = {"Skipping rest of tests that require >0 UHWT_TIMER_FREQ_MAX"};
+#else
+	#define ENOUGH_FREQ
+#endif
+
+#if UHWT_TIMER_COUNT <= 0
+	memCharString noTimerIgnore[] = {"Skipping rest of tests that require >0 UHWT_TIMER_COUNT"};
+#else
+	#define ENOUGH_TIMERS
+#endif
+
+#if !defined(ENOUGH_FREQ) && !defined(ENOUGH_TIMERS)
+	memCharString noTimerOrFreqIgnore[] = {"Skipping rest of tests that require >0 for UHWT_TIMER_COUNT and UHWT_TIMER_FREQ_MAX"};
+#endif
+
+// freq
+#define VALID_FREQ 1
+#define INVALID_FREQ 0
+
+// timer
+#define VALID_TIMER 0
+#define INVALID_TIMER UHWT_TIMER_INVALID
+
+// scalar
+#if UHWT_SUPPORT_ESP32
+	#define VALID_SCALAR 2
+#else
+	#define VALID_SCALAR 1
+#endif
+#define INVALID_SCALAR 0
+
+// ticks
+#define VALID_TICKS 1
+#define INVALID_TICKS 0
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -98,6 +134,55 @@ extern "C" {
  * @param seconds seconds to delay
  */
 void delaySeconds(uint8_t seconds);
+
+/**
+ * Tests that given defaults are correct
+ * 
+ * @return if given defaults are correct
+ */
+static bool testValidDefaults() {
+
+	#ifdef ENOUGH_FREQ
+		if (!uhwtValidFrequency(VALID_FREQ)) {
+			return false;
+		}
+	#endif
+	if (uhwtValidFrequency(INVALID_FREQ)) {
+		return false;
+	}
+	#ifdef ENOUGH_TIMERS
+		if (!uhwtValidTimer((uhwt_timer_t)VALID_TIMER)) {
+			return false;
+		}
+	#endif
+	if (uhwtValidTimer(INVALID_TIMER)) {
+		return false;
+	}
+	#if defined(ENOUGH_TIMERS) && defined(ENOUGH_FREQ)
+		if (!uhwtValidTimerPreScalar((uhwt_timer_t)VALID_TIMER, VALID_SCALAR)) {
+			return false;
+		}
+		if (uhwtValidTimerPreScalar((uhwt_timer_t)VALID_TIMER, INVALID_SCALAR)) {
+			return false;
+		}
+		if (!uhwtValidTimerTicks((uhwt_timer_t)VALID_TIMER, VALID_TICKS)) {
+			return false;
+		}
+		if (uhwtValidTimerTicks((uhwt_timer_t)VALID_TIMER, INVALID_TICKS)) {
+			return false;
+		}
+	#endif
+	return true;
+}
+
+static void displayDefaultError() {
+	TEST_FAIL_MESSAGE("Platform defaults incorrect");
+}
+
+/**
+ * Empty function for testing callbacks
+ */
+static void emptyFunction() {}
 
 #ifdef __cplusplus
 }

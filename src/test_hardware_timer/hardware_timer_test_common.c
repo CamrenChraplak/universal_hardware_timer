@@ -36,8 +36,6 @@
  * uhwtDeconstructTimer
  * uhwtStopTimer
  * uhwtStartTimer
- * uhwtClaimTimerStats
- * uwhtGetNextTimerStats
  * uhwtGetStats
  * uhwtGetClosestStats
  * uhwtSetCallbackParams
@@ -58,84 +56,6 @@
  * uhwtPlatformValidPreScalar
  * uhwtPlatformValidTimerTicks
  */
-
-#if UHWT_TIMER_FREQ_MAX <= 0
-	memCharString noMaxFreqIgnore[] = {"Skipping rest of tests that require >0 UHWT_TIMER_FREQ_MAX"};
-#else
-	#define ENOUGH_FREQ
-#endif
-
-#if UHWT_TIMER_COUNT <= 0
-	memCharString noTimerIgnore[] = {"Skipping rest of tests that require >0 UHWT_TIMER_COUNT"};
-#else
-	#define ENOUGH_TIMERS
-#endif
-
-#if !defined(ENOUGH_FREQ) && !defined(ENOUGH_TIMERS)
-	memCharString noTimerOrFreqIgnore[] = {"Skipping rest of tests that require >0 for UHWT_TIMER_COUNT and UHWT_TIMER_FREQ_MAX"};
-#endif
-
-// freq
-#define VALID_FREQ 1
-#define INVALID_FREQ 0
-
-// timer
-#define VALID_TIMER 0
-#define INVALID_TIMER UHWT_TIMER_INVALID
-
-// scalar
-#if UHWT_SUPPORT_ESP32
-	#define VALID_SCALAR 2
-#else
-	#define VALID_SCALAR 1
-#endif
-#define INVALID_SCALAR 0
-
-// ticks
-#define VALID_TICKS 1
-#define INVALID_TICKS 0
-
-/**
- * Tests that given defaults are correct
- * 
- * @return if given defaults are correct
- */
-bool testValidDefaults() {
-
-	bool allValid = true;
-
-	#ifdef ENOUGH_FREQ
-		if (!uhwtValidFrequency(VALID_FREQ)) {
-			allValid = false;
-		}
-	#endif
-	if (uhwtValidFrequency(INVALID_FREQ)) {
-		allValid = false;
-	}
-	#ifdef ENOUGH_TIMERS
-		if (!uhwtValidTimer(VALID_TIMER)) {
-			allValid = false;
-		}
-	#endif
-	if (uhwtValidTimer(INVALID_TIMER)) {
-		allValid = false;
-	}
-	#if defined(ENOUGH_TIMERS) && defined(ENOUGH_FREQ)
-		if (!uhwtValidTimerPreScalar(VALID_TIMER, VALID_SCALAR)) {
-			allValid = false;
-		}
-		if (uhwtValidTimerPreScalar(VALID_TIMER, INVALID_SCALAR)) {
-			allValid = false;
-		}
-		if (!uhwtValidTimerTicks(VALID_TIMER, VALID_TICKS)) {
-			allValid = false;
-		}
-		if (uhwtValidTimerTicks(VALID_TIMER, INVALID_TICKS)) {
-			allValid = false;
-		}
-	#endif
-	return allValid;
-}
 
 /**
  * Tests 'uhwtValidFrequency'
@@ -290,128 +210,61 @@ void testInitialized() {
 void testClaimTimer() {
 
 	// invalid inputs
-	if (uhwtClaimTimer(NULL)) {
+	if (uhwtClaimTimer(INVALID_TIMER)) {
 		TEST_FAIL();
 	}
 
 	#ifdef ENOUGH_TIMERS
 
-		// timer invalid
-		uhwt_timer_t timer = INVALID_TIMER;
-		if (!uhwtClaimTimer(&timer)) {
-			TEST_FAIL();
-		}
-		if (!uhwtValidTimer(timer)) {
-			TEST_FAIL();
-		}
-		if (!uhwtUnclaimTimer(timer)) {
-			TEST_FAIL();
-		}
-
 		// valid timer
-		timer = VALID_TIMER;
-		if (!uhwtClaimTimer(&timer)) {
-			TEST_FAIL();
-		}
-		if (!uhwtValidTimer(timer)) {
+		if (!uhwtClaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
 		// repeat claim
-		if (uhwtClaimTimer(&timer)) {
+		if (uhwtClaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (!uhwtValidTimer(timer)) {
-			TEST_FAIL();
-		}
-		if (!uhwtUnclaimTimer(timer)) {
+		if (!uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
 		// repeat unclaim
-		if (uhwtUnclaimTimer(timer)) {
+		if (uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
 		// timer started
-		timer = VALID_TIMER;
-		uhwtSetTimerInitialized(timer);
-		uhwtSetTimerStarted(timer);
+		uhwtSetTimerInitialized(VALID_TIMER);
+		uhwtSetTimerStarted(VALID_TIMER);
 
-		if (uhwtClaimTimer(&timer)) {
+		if (uhwtClaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (uhwtUnclaimTimer(timer)) {
+		if (uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
-		uhwtSetTimerStopped(timer);
-		uhwtSetTimerDeconstructed(timer);
+		uhwtSetTimerStopped(VALID_TIMER);
+		uhwtSetTimerDeconstructed(VALID_TIMER);
 
 		// claim all
 		for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-			timer = INVALID_TIMER;
+			uhwt_timer_t timer = i;
 
-			if (!uhwtClaimTimer(&timer)) {
+			if (!uhwtClaimTimer(timer)) {
 				TEST_FAIL();
 			}
-			if (!uhwtValidTimer(timer)) {
-				TEST_FAIL();
-			}
-		}
-
-		// all are claimed
-		timer = INVALID_TIMER;
-		if (uhwtClaimTimer(&timer)) {
-			TEST_FAIL();
-		}
-		if (uhwtValidTimer(timer)) {
-			TEST_FAIL();
 		}
 
 		// release all
 		for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
-
 			if (!uhwtUnclaimTimer(i)) {
 				TEST_FAIL();
 			}
 		}
 		
 		TEST_PASS();
-	#else
-		TEST_IGNORE_MESSAGE(noTimerIgnore);
-	#endif
-}
-
-/**
- * Tests 'uhwtClaimTimerStats'
- * Doesn't test with platform
- */
-void testClaimTimerStatsArgs() {
-
-	// invalid inputs
-	uhwt_claim_s claimArgs;
-	if (uhwtClaimTimerStats(NULL, claimArgs)) {
-		TEST_FAIL();
-	}
-
-	#ifdef ENOUGH_TIMERS
-
-		// default to 'uhwtClaimTimer'
-		uhwt_timer_t timer = VALID_TIMER;
-		if (!uhwtClaimTimerStats(&timer, claimArgs)) {
-			TEST_FAIL();
-		}
-		if (timer != VALID_TIMER) {
-			TEST_FAIL();
-		}
-
-		if (!uhwtUnclaimTimer(timer)) {
-			TEST_FAIL();
-		}
-
-		TEST_PASS();
-		
 	#else
 		TEST_IGNORE_MESSAGE(noTimerIgnore);
 	#endif
@@ -429,29 +282,24 @@ void testUnclaimTimer() {
 
 	#ifdef ENOUGH_TIMERS
 
-		uhwt_timer_t timer = INVALID_TIMER;
-
 		// timer not claimed
 		if (uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
 		// claim valid
-		if (!uhwtClaimTimer(&timer)) {
+		if (!uhwtClaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (timer != VALID_TIMER) {
+		if (!uhwtTimerClaimed(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (!uhwtValidTimer(timer)) {
-			TEST_FAIL();
-		}
-		if (!uhwtUnclaimTimer(timer)) {
+		if (!uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
 		// repeat unclaim
-		if (uhwtUnclaimTimer(timer)) {
+		if (uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 		
@@ -477,24 +325,22 @@ void testTimerClaimed() {
 			TEST_FAIL();
 		}
 
-		uhwt_timer_t timer = INVALID_TIMER;
-
 		// claim valid
-		if (!uhwtClaimTimer(&timer)) {
+		if (!uhwtClaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (!uhwtValidTimer(timer)) {
+		if (!uhwtValidTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (!uhwtTimerClaimed(timer)) {
+		if (!uhwtTimerClaimed(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 
 		// unclaim valid
-		if (!uhwtUnclaimTimer(timer)) {
+		if (!uhwtUnclaimTimer(VALID_TIMER)) {
 			TEST_FAIL();
 		}
-		if (uhwtTimerClaimed(timer)) {
+		if (uhwtTimerClaimed(VALID_TIMER)) {
 			TEST_FAIL();
 		}
 		
@@ -644,7 +490,9 @@ void testGetNextTimer() {
 		// claimed timers
 		for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
 			uhwt_timer_t timer = uwhtGetNextTimer();
-			uhwtClaimTimer(&timer);
+			if (!uhwtClaimTimer(timer)) {
+				TEST_FAIL();
+			}
 			if (timer != (uhwt_timer_t)i) {
 				TEST_FAIL();
 			}
@@ -656,23 +504,6 @@ void testGetNextTimer() {
 			uhwtUnclaimTimer(i);
 		}
 		
-		TEST_PASS();
-	#else
-		TEST_IGNORE_MESSAGE(noTimerIgnore);
-	#endif
-}
-
-/**
- * Tests 'uwhtPlatformGetNextTimerStats'
- * Doesn't test with platform
- */
-void testPlatformGetNextTimerStatsArgs() {
-
-	#ifdef ENOUGH_TIMERS
-		uhwt_claim_s claimArgs;
-		if (uwhtPlatformGetNextTimerStats(claimArgs) != UHWT_TIMER_INVALID) {
-			TEST_FAIL();
-		}
 		TEST_PASS();
 	#else
 		TEST_IGNORE_MESSAGE(noTimerIgnore);
@@ -709,7 +540,7 @@ void testGetStatsArgs() {
 
 			// claimed and started
 			timer = VALID_TIMER;
-			uhwtClaimTimer(&timer);
+			uhwtClaimTimer(timer);
 			uhwtSetTimerInitialized(timer);
 			uhwtSetTimerStarted(timer);
 
@@ -835,11 +666,6 @@ void testGetGetTimerTicksArgs() {
 
 	TEST_PASS();
 }
-
-/**
- * Empty function for testing callbacks
- */
-void emptyFunction() {}
 
 /**
  * Tests 'uhwtSetCallbackParams'
@@ -1065,10 +891,6 @@ void testValidTimerTicksArgs() {
 	#endif
 }
 
-void displayDefaultError() {
-	TEST_FAIL_MESSAGE("Platform defaults incorrect");
-}
-
 void uhwtTestCommon() {
 	UHWT_SET_FILE_NAME("hardware_timer_test_common.c");
 
@@ -1085,7 +907,6 @@ void uhwtTestCommon() {
 
 		// claim
 		RUN_TEST(&testClaimTimer);
-		RUN_TEST(&testClaimTimerStatsArgs);
 		RUN_TEST(&testUnclaimTimer);
 		RUN_TEST(&testTimerClaimed);
 
@@ -1096,7 +917,6 @@ void uhwtTestCommon() {
 
 		// next timer
 		RUN_TEST(&testGetNextTimer);
-		RUN_TEST(&testPlatformGetNextTimerStatsArgs);
 
 		// stats
 		RUN_TEST(&testGetStatsArgs);

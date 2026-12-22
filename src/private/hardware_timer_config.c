@@ -81,17 +81,6 @@ uhwt_timer_t uwhtGetNextTimer() {
 	return UHWT_TIMER_INVALID;
 }
 
-uhwt_timer_t uwhtGetNextTimerStats(uhwt_claim_s claimArgs) {
-
-	uhwt_timer_t timer = uwhtPlatformGetNextTimerStats(claimArgs);
-
-	if (!uhwtValidTimer(timer)) {
-		return uwhtGetNextTimer();
-	}
-
-	return timer;
-}
-
 bool uhwtEqualFreq(uhwt_freq_t targetFreq, uhwt_prescalar_t scalar, uhwt_timertick_t ticks) {
 	uhwt_freq_t calcFreq = uhwtCalcFreq(scalar, ticks);
 	if (!uhwtValidFrequency(targetFreq) || !uhwtValidFrequency(calcFreq)) {

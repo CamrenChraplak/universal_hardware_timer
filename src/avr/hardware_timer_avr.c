@@ -230,23 +230,6 @@ bool uhwtPlatformSetStats(uhwt_timer_t timer, uhwt_prescalar_t scalar, uhwt_time
 	return true;
 }
 
-uhwt_timer_t uwhtPlatformGetNextTimerStats(uhwt_claim_s claimArgs) {
-
-	// checks priorities
-	if (claimArgs.slowestTimer) {
-		if (!uhwtTimerClaimed(TIMER_1_ALIAS) && !uhwtTimerStarted(TIMER_1_ALIAS)) {
-			return TIMER_1_ALIAS;
-		}
-	}
-	if (claimArgs.mostAccurateTimer) {
-		if (!uhwtTimerClaimed(TIMER_2_ALIAS) && !uhwtTimerStarted(TIMER_2_ALIAS)) {
-			return TIMER_2_ALIAS;
-		}
-	}
-
-	return UHWT_TIMER_INVALID;
-}
-
 bool uhwtPlatformEqualFreq(uhwt_freq_t targetFreq, uhwt_prescalar_t scalar, uhwt_timertick_t ticks) {
 	if (F_CPU % ((uhwt_freq_t)getMask(scalar) * (ticks + 1)) != 0) {
 		return false;

@@ -35,6 +35,11 @@ void testUHWT();
  */
 void uhwtTestCommon();
 
+/**
+ * Tests functions pertaining to specified platform
+ */
+void uhwtTestPlatform();
+
 #ifdef __cplusplus
 }
 #endif

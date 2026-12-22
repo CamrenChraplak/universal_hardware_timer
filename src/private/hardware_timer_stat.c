@@ -56,44 +56,13 @@ uhwt_timertick_t uhwtGetTimerTicks(uhwt_timer_t timer) {
 	return uhwtPlatformGetTimerTicks(timer);
 }
 
-bool uhwtClaimTimer(uhwt_timer_t *timer) {
+bool uhwtClaimTimer(uhwt_timer_t timer) {
 
-	if (timer == NULL) {
-		return false;
+	if (uhwtValidTimer(timer) && !uhwtTimerClaimed(timer) && !uhwtTimerStarted(timer)) {
+		uhwtStats.uhwtClaimed |= (1 << (timer));
+		return true;
 	}
-
-	if (uhwtValidTimer(*timer)) {
-		if (!uhwtTimerClaimed(*timer) && !uhwtTimerStarted(*timer)) {
-			uhwtStats.uhwtClaimed |= (1 << (*timer));
-			return true;
-		}
-	}
-	else {
-		*timer = uwhtGetNextTimer();
-		if (*timer != UHWT_TIMER_INVALID) {
-			uhwtStats.uhwtClaimed |= (1 << (*timer));
-			return true;
-		}
-	}
-	
 	return false;
-}
-
-bool uhwtClaimTimerStats(uhwt_timer_t *timer, uhwt_claim_s claimArgs) {
-
-	if (timer == NULL) {
-		return false;
-	}
-
-	if (!uhwtValidTimer(*timer)) {
-		*timer = uwhtPlatformGetNextTimerStats(claimArgs);
-		if (uhwtClaimTimer(timer)) {
-			return true;
-		}
-		*timer = UHWT_TIMER_INVALID;
-	}
-
-	return uhwtClaimTimer(timer);
 }
 
 bool uhwtUnclaimTimer(uhwt_timer_t timer) {
@@ -286,11 +255,6 @@ bool uhwtGetClosestStats(uhwt_timer_t *timer, uhwt_freq_t targetFreq,
 		return true;
 
 	#endif
-}
-
-uhwt_timer_t uwhtPlatformGetNextTimerStats(uhwt_claim_s claimArgs) __attribute__((weak));
-uhwt_timer_t uwhtPlatformGetNextTimerStats(uhwt_claim_s claimArgs) {
-	return UHWT_TIMER_INVALID;
 }
 
 bool uhwtPlatformValidPreScalar(uhwt_prescalar_t scalar) __attribute__((weak));

@@ -289,12 +289,12 @@ void testClaims(void) {
 	// claim
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT; i++) {
 		timer = UHWT_TIMER_INVALID;
-		if (!uhwtClaimTimer(&timer)) {
+		if (!uhwtClaimTimer(timer)) {
 			TEST_FAIL_MESSAGE(claimLoopFail);
 		}
 	}
 	timer = UHWT_TIMER_INVALID;
-	if (uhwtClaimTimer(&timer)) {
+	if (uhwtClaimTimer(timer)) {
 		TEST_FAIL_MESSAGE(allClaimedFail);
 	}
 
@@ -321,11 +321,11 @@ void testClaims(void) {
 	}
 	for (uint8_t i = 0; i < UHWT_TIMER_COUNT - 1; i++) {
 		tempTimer = UHWT_TIMER_INVALID;
-		if (!uhwtClaimTimer(&tempTimer)) {
+		if (!uhwtClaimTimer(tempTimer)) {
 			TEST_FAIL_MESSAGE(claimLoopFail);
 		}
 	}
-	if (uhwtClaimTimer(&timer)) {
+	if (uhwtClaimTimer(timer)) {
 		TEST_FAIL_MESSAGE(claimedActiveFail);
 	}
 
@@ -455,7 +455,7 @@ void testTimerPriority() {
 	uhwt_freq_t freq = TEST_CASES_FREQ;
 
 	// test timer claimed and unstarted
-	uhwtClaimTimer(&timer);
+	uhwtClaimTimer(timer);
 	secondTimer = timer;
 	if (!setHardTimer(&secondTimer, &freq, testTimingFunction, NULL, UHWT_PRIORITY_DEFAULT)) {
 		TEST_FAIL_MESSAGE(pNotStartedClaimedFail);

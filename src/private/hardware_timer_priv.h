@@ -150,15 +150,6 @@ static inline void uhwtSetTimerDeconstructed(uhwt_timer_t timer) {
 }
 
 /**
- * Gets next timer according to claim arguments
- * 
- * @param claimArgs arguments for getting timer
- * 
- * @return timer retrieved
- */
-uhwt_timer_t uwhtPlatformGetNextTimerStats(uhwt_claim_s claimArgs);
-
-/**
  * Tests if given pre scalar is valid for timer
  * 
  * @param timer timer to test

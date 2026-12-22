@@ -35,14 +35,8 @@ typedef uint8_t uhwt_priority_t; // hard timer execute priority variable
 typedef void (*uhwt_function_ptr_t) (void*); // timer callback function pointer
 typedef void* uhwt_params_ptr_t; // timer callback parameter type
 
-// hardware timer priority for claiming timers
-typedef struct {
-	bool slowestTimer: 1; // whether to use slowest timer or not
-	bool mostAccurateTimer: 1; // whether to use most accurate timer or not
-} uhwt_claim_s;
-
 #define UHWT_PRIORITY_DEFAULT 0 // default hard timer priority
-#define UHWT_TIMER_MAX_COUNT 16 // max number of hardware timers supported in library
+#define UHWT_TIMER_MAX_COUNT 16 // max number of hardware timers supported by library
 #define UHWT_TIMER_INVALID_LIT -1 // literal number version of UHWT_TIMER_INVALID
 
 /****************************
@@ -376,21 +370,11 @@ bool uhwtTimerStarted(uhwt_timer_t timer);
 /**
  * Claims next available timer
  * 
- * @param timer pointer to timer to set
+ * @param timer timer to set
  * 
  * @return if successful
  */
-bool uhwtClaimTimer(uhwt_timer_t *timer);
-
-/**
- * Claims next available timer
- * 
- * @param timer pointer to timer to set
- * @param claimArgs claim arguments for selecting timer
- * 
- * @return if successful
- */
-bool uhwtClaimTimerStats(uhwt_timer_t *timer, uhwt_claim_s claimArgs);
+bool uhwtClaimTimer(uhwt_timer_t timer);
 
 /**
  * Sets timer as unclaimed
@@ -416,15 +400,6 @@ bool uhwtTimerClaimed(uhwt_timer_t timer);
  * @return timer retrieved
  */
 uhwt_timer_t uwhtGetNextTimer();
-
-/**
- * Gets next available timer
- * 
- * @param claimArgs claim arguments for selecting timer
- * 
- * @return timer retrieved
- */
-uhwt_timer_t uwhtGetNextTimerStats(uhwt_claim_s claimArgs);
 
 /**
  * uhwtGetStats(UHWT_TIMER_INVALID, ...):
@@ -490,6 +465,7 @@ bool uhwtGetStats(uhwt_timer_t *timer, uhwt_freq_t targetFreq,
  * @param scalar pointer to pre scalar to store new value
  * @param timerTicks pointer to timer ticks to store new value
  * 
+ * @warning defaults to 'uhwtGetStats' if all timers are the same
  * @note uhwtGetClosestStats(UHWT_TIMER_INVALID, ...):
  * @note gets stats for closest available timer
  * @note uhwtGetClosestStats(UHWT_TIMER#, ...):
